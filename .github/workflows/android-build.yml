@@ -1,0 +1,48 @@
+name: Android CI - Swift Launcher
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip Swift_Launcher_Final.zip
+        run: |
+          if [ ! -f "Swift_Launcher_Final.zip" ]; then
+            echo "ERROR: Swift_Launcher_Final.zip not found in repo root."
+            exit 1
+          fi
+          rm -rf build_src
+          mkdir -p build_src
+          unzip -q -o "Swift_Launcher_Final.zip" -d build_src
+          ls -la build_src
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Build Debug APK
+        working-directory: build_src
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: swift-debug-apk
+          path: build_src/app/build/outputs/apk/debug/app-debug.apk
